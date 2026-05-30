@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: transparent;
+      overflow: hidden;
+      font-family: 'Segoe UI', sans-serif;
+    }
+    #alert-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100vw;
+      height: 100vh;
+      opacity: 0;
+      transition: opacity 0.3s ease-in-out;
+    }
+    #alert-container.visible {
+      opacity: 1;
+    }
+    #alert-image {
+      max-width: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+    }
+    #alert-text {
+      margin-top: 16px;
+      color: white;
+      font-size: 28px;
+      font-weight: bold;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="alert-container">
+    <img id="alert-image" src="" alt="">
+    <div id="alert-text"></div>
+  </div>
+  <audio id="alert-sound" preload="auto"></audio>
+
+  <script>
+    const container = document.getElementById('alert-container');
+    const image = document.getElementById('alert-image');
+    const text = document.getElementById('alert-text');
+    const sound = document.getElementById('alert-sound');
+
+    // Read event type filter from URL: ?type=follow or ?type=all
+    const params = new URLSearchParams(location.search);
+    const filterType = params.get('type') || 'all';
+
+    const labels = {
+      follow: (e) => `${e.username} followed!`,
+      subscribe: (e) => `${e.username} subscribed!`,
+      gift_sub: (e) => `${e.username} gifted ${e.amount || 1} sub(s)!`,
+      raid: (e) => `${e.username} raided with ${e.amount || 0} viewers!`,
+      cheer: (e) => `${e.username} cheered ${e.amount || 0} bits!`,
+    };
+
+    let queue = [];
+    let playing = false;
+
+    function showAlert(event, config) {
+      playing = true;
+
+      text.textContent = (labels[event.type] || (() => event.username))(event);
+
+      if (config.imagePath) {
+        image.src = config.imagePath;
+        image.style.display = 'block';
+      } else {
+        image.style.display = 'none';
+      }
+
+      if (config.soundPath) {
+        sound.src = config.soundPath;
+        sound.volume = config.volume ?? 0.8;
+        sound.play().catch(() => {});
+      }
+
+      container.classList.add('visible');
+
+      setTimeout(() => {
+        container.classList.remove('visible');
+        setTimeout(() => {
+          playing = false;
+          processQueue();
+        }, 300);
+      }, config.durationMs || 5000);
+    }
+
+    function processQueue() {
+      if (playing || queue.length === 0) return;
+      const { event, config } = queue.shift();
+      showAlert(event, config);
+    }
+
+    // WebSocket connection
+    const wsUrl = `ws://${location.host}/ws`;
+    let ws;
+
+    function connect() {
+      ws = new WebSocket(wsUrl);
+
+      ws.onmessage = (msg) => {
+        const { event, config } = JSON.parse(msg.data);
+        // Only show events matching our filter
+        if (filterType !== 'all' && event.type !== filterType) return;
+        queue.push({ event, config });
+        processQueue();
+      };
+
+      ws.onclose = () => {
+        console.log('[overlay] disconnected, reconnecting in 3s...');
+        setTimeout(connect, 3000);
+      };
+
+      ws.onerror = () => ws.close();
+    }
+
+    connect();
+  </script>
+</body>
+</html>
