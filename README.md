@@ -1,4 +1,4 @@
-# Streams
+# Stream Signals
 
 Self-hosted stream alert system. Replaces cloud-based services like StreamElements with a local Docker container. Connects to Twitch via EventSub WebSocket, serves overlay browser sources for OBS, and provides a web dashboard to configure alerts.
 
@@ -37,8 +37,8 @@ Twitch EventSub WSS ←── Backend (Node/Express) ──→ WebSocket Server
 ### Docker (recommended)
 
 ```bash
-git clone <repo-url> streams
-cd streams
+git clone git@github.com:jamesmandrews/stream-signals.git
+cd stream-signals
 
 # Configure environment
 cp .env.example .env
@@ -51,8 +51,8 @@ docker compose up --build
 ### Local Development
 
 ```bash
-git clone <repo-url> streams
-cd streams
+git clone git@github.com:jamesmandrews/stream-signals.git
+cd stream-signals
 
 # Configure environment
 cp .env.example .env
