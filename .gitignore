@@ -5,3 +5,4 @@ media/
 .env
 dashboard/dist/
 dashboard/node_modules/
+*.tsbuildinfo
